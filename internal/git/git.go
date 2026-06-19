@@ -34,6 +34,15 @@ func RepoRoot() (string, error) {
 	return Run("rev-parse", "--show-toplevel")
 }
 
+// LocalBranches returns a list of all local branches in the repository.
+func LocalBranches() ([]string, error) {
+	stdout, err := Run("branch", "--format=%(refname:short)")
+	if err != nil {
+		return nil, err
+	}
+	return strings.Fields(stdout), nil
+}
+
 // CurrentBranch returns the name of the branch that is currently checked out.
 func CurrentBranch() (string, error) {
 	branch, err := Run("symbolic-ref", "--short", "HEAD")
@@ -41,19 +50,6 @@ func CurrentBranch() (string, error) {
 		return "", err
 	}
 	return branch, nil
-}
-
-// BranchExists returns whether the local branch with the provided name exists.
-func BranchExists(name string) (bool, error) {
-	stdout, err := Run("show-ref", "refs/heads/"+name, "--quiet")
-	if err != nil {
-		var exitErr *exec.ExitError
-		if stdout == "" && errors.As(err, &exitErr) && exitErr.ExitCode() == 1 {
-			return false, nil
-		}
-		return false, err
-	}
-	return true, nil
 }
 
 // HasUnstagedChanges returns whether any tracked files have unstaged changes.

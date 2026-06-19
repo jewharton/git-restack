@@ -47,27 +47,33 @@ func (stacks branchStacks) validate() error {
 		return errors.New("no stacks found")
 	}
 
+	branches, err := git.LocalBranches()
+	if err != nil {
+		return fmt.Errorf("error retrieving branches: %w", err)
+	}
+
+	exists := make(map[string]struct{}, len(branches))
+	for _, branch := range branches {
+		exists[branch] = struct{}{}
+	}
+
 	seen := make(map[string]struct{})
 	for stackIdx, stack := range stacks {
 		if len(stack) == 0 {
 			return fmt.Errorf("stack %d must not be empty", stackIdx+1)
 		}
-		for branchIdx, branchName := range stack {
-			if branchName == "" {
+		for branchIdx, branch := range stack {
+			if branch == "" {
 				return fmt.Errorf("stack %d branch %d must not be empty", stackIdx+1, branchIdx+1)
 			}
 
-			if _, ok := seen[branchName]; ok {
-				return fmt.Errorf("branch %q must not appear more than once", branchName)
+			if _, ok := seen[branch]; ok {
+				return fmt.Errorf("branch %q must not appear more than once", branch)
 			}
-			seen[branchName] = struct{}{}
+			seen[branch] = struct{}{}
 
-			exists, err := git.BranchExists(branchName)
-			if err != nil {
-				return err
-			}
-			if !exists {
-				return fmt.Errorf("branch %q does not exist", branchName)
+			if _, ok := exists[branch]; !ok {
+				return fmt.Errorf("branch %q does not existo", branch)
 			}
 		}
 	}
